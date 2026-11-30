@@ -1,0 +1,21 @@
+
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f7f9f7;
+  --foreground: #171717;
+}
+
+.dark {
+  --background: #222d28;
+  --foreground: #f1f5f2;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
