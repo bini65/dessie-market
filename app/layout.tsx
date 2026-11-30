@@ -11,7 +11,11 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Dessie Market",
   description: "Buy and sell in Dessie",
-  manifest: "/manifest.json", // <-- ADD THIS LINE
+  manifest: "/manifest.json",
+
+  verification: {
+    google: "-wZDGlnWiI9Xm7W2U2sSRDi1QCnqvojAzwEQKJPeVDk",
+  },
 };
 
 export default function RootLayout({
