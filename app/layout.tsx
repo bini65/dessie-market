@@ -9,12 +9,19 @@ import { LanguageProvider } from "./context/LanguageContext";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Dessie Market",
-  description: "Buy and sell in Dessie",
+  title: "Dessie Market | Buy & Sell in Dessie, Ethiopia",
+  description: "Dessie Market is your local online marketplace in Dessie. Shop for cosmetics, clothes, bags, and more from local sellers with fast delivery.",
   manifest: "/manifest.json",
-
   verification: {
     google: "-wZDGlnWiI9Xm7W2U2sSRDi1QCnqvojAzwEQKJPeVDk",
+  },
+  openGraph: {
+    title: "Dessie Market | Your Local Marketplace",
+    description: "Shop for cosmetics, clothes, bags, and more from local sellers in Dessie. Fast delivery!",
+    url: "https://dessie-market.vercel.app",
+    siteName: "Dessie Market",
+    locale: "en_US",
+    type: "website",
   },
 };
 
