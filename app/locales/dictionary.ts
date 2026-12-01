@@ -38,11 +38,17 @@ export const dictionary = {
     exploreLocal: "Explore products from local sellers.",
     products: "Products",
     add: "Add",
-        welcomeTo: "WELCOME TO DESSIE MARKET",
+    welcomeTo: "WELCOME TO DESSIE MARKET",
     categoriesCount: "Categories",
     journeyStarts: "Your Shopping Journey Starts Here.",
     discoverMore: "Discover more. Shop better. Enjoy more.",
     backToTop: "Back to Top ↑",
+    dessiem: "DESSIE MARKET",
+    dessiemp: "DESSIE MARKET FIND",
+    shopn: "SHOP NAME",
+    productd: "PRODUCT DETAILS",
+    productdd: "Discover this product from Dessie Market.",
+    choosequantity: "Choose how many you need",
     
     // Cart Page
     myCart: "My Shopping Cart",
@@ -304,6 +310,12 @@ export const dictionary = {
     journeyStarts: "የግዢ ጉዞዎ እዚህ ይጀምራል።",
     discoverMore: "ተጨማሪ ያግኙ። በተሻለ ይግዙ። የበለጠ ይደሰቱ።",
     backToTop: "ወደ ላይ ተመለስ ↑",
+    dessiem: "ደሴ ገበያ",
+    dessiemp: "ደሴ ገበያ ላይ ፈልግ",
+    shopn: "የሱቅ ስም",
+    productd: "የ ምርቱ ዝርዝር መረጃ",
+    productdd: "ይሄን ምርት በ ደሴ ገበያ ላይ ይመልከቱ.",
+    choosequantity: "ምን ያክል እንደሚፈልጉ ይምረጡ",
 
     // Cart Page
        myCart: "የግዢ ጋሪዬ",

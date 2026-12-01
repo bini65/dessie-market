@@ -1,6 +1,7 @@
 
 "use client";
 
+import Link from "next/link";
 import { useLanguage } from "./context/LanguageContext";
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
@@ -300,102 +301,103 @@ export default function Home() {
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
 
-            {filteredProducts.map((product) => (
+                       {filteredProducts.map((product) => (
+              <Link href={`/product/${product.id}`} key={product.id} className="group block">
+                <article
+                  className="overflow-hidden rounded-3xl border border-gray-100 bg-white dark:bg-gray-900 dark:border-gray-800 shadow-sm transition duration-300 hover:-translate-y-2 hover:shadow-xl h-full"
+                >
+                  {/* Product image */}
+                  <div className="relative h-40 overflow-hidden bg-gray-100 sm:h-52">
+                    {product.image_urls?.[0] ? (
+                      <img
+                        src={product.image_urls[0]}
+                        alt={product.name_en}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-5xl">
+                        🛍️
+                      </div>
+                    )}
 
-              <article
-                key={product.id}
-                               className="group overflow-hidden rounded-3xl border border-gray-100 bg-white dark:bg-gray-900 dark:border-gray-800 shadow-sm transition duration-300 hover:-translate-y-2 hover:shadow-xl"
-              >
+                    <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-extrabold text-emerald-800 shadow-sm backdrop-blur">
+                      {product.category}
+                    </span>
 
-                {/* Product image */}
-                <div className="relative h-40 overflow-hidden bg-gray-100 sm:h-52">
-
-                  {product.image_urls?.[0] ? (
-                    <img
-                      src={product.image_urls[0]}
-                      alt={product.name_en}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-5xl">
-                      🛍️
-                    </div>
-                  )}
-
-                  <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-extrabold text-emerald-800 shadow-sm backdrop-blur">
-                    {product.category}
-                  </span>
-
-                  <button
-                    onClick={() =>
-  addToCart({
-    id: product.id,
-    name_en: product.name_en,
-    name_am: product.name_am,
-    price: Number(product.price),
-    image_urls: product.image_urls,
-    shop_name: product.shop_name,
-    category: product.category,
-  })
-}
-                    aria-label="Add to cart"
-                    className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl font-bold text-emerald-700 shadow-lg transition hover:scale-110 hover:bg-emerald-700 hover:text-white"
-                  >
-                    +
-                  </button>
-
-                </div>
-
-                {/* Product information */}
-                <div className="p-3 sm:p-4">
-
-                  <p className="mb-1 truncate text-[11px] font-semibold text-gray-400">
-                    {product.shop_name || "Dessie Market"}
-                  </p>
-
-                 <h3 className="line-clamp-1 text-sm font-extrabold text-gray-900 dark:text-white sm:text-base">
-                    {product.name_en}
-                </h3>
-
-                  {product.name_am && (
-                    <p className="mt-1 line-clamp-1 text-xs text-gray-400">
-                      {product.name_am}
-                    </p>
-                  )}
-
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
-
-                    <div>
-                      <p className="text-[10px] font-medium text-gray-400">
-                        PRICE
-                      </p>
-                      <p className="text-base font-black text-emerald-800 sm:text-lg">
-                        {Number(product.price).toLocaleString()}{" "}
-                        <span className="text-[10px] font-bold">ETB</span>
-                      </p>
-                    </div>
-
-                                       <button
-                      onClick={() =>
+                    {/* IMPORTANT: We use onClick preventDefault and stopPropagation so clicking this doesn't open the product page */}
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
                         addToCart({
                           id: product.id,
                           name_en: product.name_en,
-                          price: product.price,
-                        })
-                      }
-                      className="rounded-xl bg-emerald-50 px-3 py-2 text-[11px] font-extrabold text-emerald-800 transition hover:bg-emerald-700 hover:text-white"
+                          name_am: product.name_am,
+                          price: Number(product.price),
+                          image_urls: product.image_urls,
+                          shop_name: product.shop_name,
+                          category: product.category,
+                        });
+                      }}
+                      aria-label="Add to cart"
+                      className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl font-bold text-emerald-700 shadow-lg transition hover:scale-110 hover:bg-emerald-700 hover:text-white z-10"
                     >
-                      {t("add")} +
+                      +
                     </button>
-
                   </div>
 
-                </div>
-              </article>
+                  {/* Product information */}
+                  <div className="p-3 sm:p-4">
+                    <p className="mb-1 truncate text-[11px] font-semibold text-gray-400">
+                      {product.shop_name || "Dessie Market"}
+                    </p>
 
+                    <h3 className="line-clamp-1 text-sm font-extrabold text-gray-900 dark:text-white sm:text-base">
+                      {product.name_en}
+                    </h3>
+
+                    {product.name_am && (
+                      <p className="mt-1 line-clamp-1 text-xs text-gray-400">
+                        {product.name_am}
+                      </p>
+                    )}
+
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-gray-100 dark:border-gray-800 pt-3">
+                      <div>
+                        <p className="text-[10px] font-medium text-gray-400">
+                          PRICE
+                        </p>
+                        <p className="text-base font-black text-emerald-800 sm:text-lg">
+                          {Number(product.price).toLocaleString()}{" "}
+                          <span className="text-[10px] font-bold">ETB</span>
+                        </p>
+                      </div>
+
+                      {/* Another add button for convenience */}
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          addToCart({
+                            id: product.id,
+                            name_en: product.name_en,
+                            name_am: product.name_am,
+                            price: Number(product.price),
+                            image_urls: product.image_urls,
+                            shop_name: product.shop_name,
+                            category: product.category,
+                          });
+                        }}
+                        className="rounded-xl bg-emerald-50 px-3 py-2 text-[11px] font-extrabold text-emerald-800 transition hover:bg-emerald-700 hover:text-white"
+                      >
+                        {t("add")} +
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              </Link>
             ))}
-
           </div>
 
         )}
