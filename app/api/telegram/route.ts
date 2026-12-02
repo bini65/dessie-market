@@ -1,29 +1,69 @@
 import { NextResponse } from "next/server";
 
+// Escape text so names/addresses with special characters can't break the message
+const esc = (value: unknown) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+const fmt = (n: unknown) => Number(n ?? 0).toLocaleString("en-US");
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { trackCode, customerName, phone, deliveryType, address, total, screenshotUrl, items } = body;
+    const {
+      trackCode,
+      customerName,
+      phone,
+      deliveryType,
+      address,
+      total,
+      screenshotUrl,
+      items,
+      // New payment fields
+      paymentBankLabel,
+      paymentBank,
+      paymentPercent,
+      amountPaidNow,
+      balanceDue,
+    } = body;
 
-    // PASTE YOUR BOT TOKEN HERE
-    const BOT_TOKEN = "9126690710:AAHPjZEg5gk7bX-TxQd8ltiJsSTVldmcrjo"; 
-    const CHAT_ID = "-1006010673561";
+    const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "9126690710:AAHPjZEg5gk7bX-TxQd8ltiJsSTVldmcrjo";
+    const CHAT_ID = process.env.TELEGRAM_CHAT_ID || "-1006010673561";
 
-    const itemsList = items.map((item: any) => `- ${item.name} (x${item.qty})`).join("\n");
+    const itemsList = (items || [])
+      .map((item: any) => `- ${esc(item.name)} (x${esc(item.qty)})`)
+      .join("\n");
+
+    const percent = Number(paymentPercent ?? 100);
+    const planText =
+      percent === 100
+        ? "Full payment (100%)"
+        : `Deposit ${percent}% now / ${100 - percent}% on ${deliveryType === "pickup" ? "pickup" : "delivery"}`;
+
+    const balance = Number(balanceDue ?? 0);
 
     const message = `
-🛒 *NEW ORDER: ${trackCode}*
+🛒 <b>NEW ORDER: ${esc(trackCode)}</b>
 
-👤 *Customer:* ${customerName}
-📞 *Phone:* ${phone}
-🚚 *Delivery:* ${deliveryType.toUpperCase()}
-📍 *Address:* ${address || "N/A"}
+👤 <b>Customer:</b> ${esc(customerName)}
+📞 <b>Phone:</b> ${esc(phone)}
+🚚 <b>Delivery:</b> ${esc(String(deliveryType || "").toUpperCase())}
+📍 <b>Address:</b> ${esc(address || "N/A")}
 
-📦 *Items:*
+📦 <b>Items:</b>
 ${itemsList}
 
-💰 *Total:* ${total} ETB
-    `;
+💳 <b>PAYMENT</b>
+🏦 <b>Bank:</b> ${esc(paymentBankLabel || paymentBank || "N/A")}
+📊 <b>Plan:</b> ${esc(planText)}
+💰 <b>Order total:</b> ${fmt(total)} ETB
+✅ <b>Paid now (check screenshot):</b> ${fmt(amountPaidNow)} ETB
+🚚 <b>To collect on ${deliveryType === "pickup" ? "pickup" : "delivery"}:</b> ${fmt(balanceDue)} ETB${
+      balance === 0 ? " (fully paid)" : ""
+    }
+    `.trim();
 
     // 1. Send the text message with the buttons
     const textResponse = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
@@ -32,23 +72,24 @@ ${itemsList}
       body: JSON.stringify({
         chat_id: CHAT_ID,
         text: message,
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         reply_markup: {
           inline_keyboard: [
             [
               { text: "✅ Approve", callback_data: `approve_${trackCode}` },
-              { text: "❌ Reject", callback_data: `reject_${trackCode}` }
-            ]
-          ]
-        }
+              { text: "❌ Reject", callback_data: `reject_${trackCode}` },
+            ],
+          ],
+        },
       }),
     });
 
     if (!textResponse.ok) {
-      throw new Error("Failed to send text message to Telegram");
+      const details = await textResponse.text();
+      throw new Error("Failed to send text message to Telegram: " + details);
     }
 
-    // 2. Send the payment screenshot image (LEAVE THIS AS IT IS)
+    // 2. Send the payment screenshot image (LEFT AS IT WAS)
     if (screenshotUrl) {
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
         method: "POST",
@@ -56,7 +97,7 @@ ${itemsList}
         body: JSON.stringify({
           chat_id: CHAT_ID,
           photo: screenshotUrl,
-          caption: `Payment screenshot for order ${trackCode}`,
+          caption: `Payment screenshot for order ${trackCode} - expected ${fmt(amountPaidNow)} ETB`,
         }),
       });
     }

@@ -11,34 +11,50 @@ export async function POST(request: Request) {
     const body = await request.json();
 
     if (body.callback_query) {
-      const data = body.callback_query.data; // e.g., "approve_DS-123456"
+      const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "9126690710:AAHPjZEg5gk7bX-TxQd8ltiJsSTVldmcrjo";
+
+      const callbackId = body.callback_query.id;
+      const data: string = body.callback_query.data || ""; // e.g. "approve_DS-123456"
       const chatId = body.callback_query.message.chat.id;
       const messageId = body.callback_query.message.message_id;
 
+      // Stop the loading spinner on the button
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerCallbackQuery`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ callback_query_id: callbackId }),
+      });
+
       const [action, trackCode] = data.split("_");
 
-      let newStatus = "";
-      let statusText = "";
-
-      if (action === "approve") {
-        newStatus = "approved";
-        statusText = "✅ APPROVED - Ready for delivery";
-      } else if (action === "reject") {
-        newStatus = "rejected";
-        statusText = "❌ REJECTED - Payment issue";
+      // Ignore the "done" button and anything unexpected
+      if ((action !== "approve" && action !== "reject") || !trackCode) {
+        return NextResponse.json({ success: true });
       }
 
-      // 1. Update the database securely
-      const { error } = await supabaseAdmin
+      const newStatus = action === "approve" ? "approved" : "rejected";
+
+      // 1. Update the database and read back how much is still owed
+      const { data: order, error } = await supabaseAdmin
         .from("orders")
         .update({ status: newStatus })
-        .eq("track_code", trackCode);
+        .eq("track_code", trackCode)
+        .select("balance_due, delivery_type")
+        .single();
 
       if (error) throw error;
 
-      // 2. Change the Telegram message buttons to show the new status
-      const BOT_TOKEN = "9126690710:AAHPjZEg5gk7bX-TxQd8ltiJsSTVldmcrjo"; // <-- PASTE YOUR TOKEN HERE
-      
+      const balance = Number(order?.balance_due ?? 0);
+      const where = order?.delivery_type === "pickup" ? "pickup" : "delivery";
+
+      const statusText =
+        action === "approve"
+          ? balance > 0
+            ? `✅ APPROVED - collect ${balance.toLocaleString("en-US")} ETB on ${where}`
+            : "✅ APPROVED - fully paid, ready"
+          : "❌ REJECTED - Payment issue";
+
+      // 2. Change the Telegram buttons to show the new status
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/editMessageReplyMarkup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -46,10 +62,8 @@ export async function POST(request: Request) {
           chat_id: chatId,
           message_id: messageId,
           reply_markup: {
-            inline_keyboard: [
-              [{ text: statusText, callback_data: "done" }]
-            ]
-          }
+            inline_keyboard: [[{ text: statusText, callback_data: "done" }]],
+          },
         }),
       });
     }
