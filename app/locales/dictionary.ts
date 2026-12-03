@@ -331,6 +331,18 @@ errOrderFailed: "Unable to complete your order.",
     dangerZone: "Danger Zone",
     logoutDesc: "Log out of your account on this device.",
     backToProfile: "← Back to Profile",
+
+  "supportTitle": "Contact Support",
+  "supportDescription": "Need help with your order, payment or delivery? Contact our team.",
+  "supportChoose": "Choose how to contact us",
+  "supportTelegram": "Telegram Support",
+  "supportTelegramDesc": "Message us directly",
+  "supportCall": "Call Customer Support",
+  "supportHappy": "We're happy to help!",
+  "supportHelpText": "Have a question about a product, payment or delivery? Contact us using either option above.",
+  "supportSlogan": "Your Marketplace, Your Choice.",
+  "supportOpen": "Contact Support",
+  "supportClose": "Close",
   },
   am: {
     // Header
@@ -665,6 +677,19 @@ errOrderFailed: "ትዕዛዝዎን ማጠናቀቅ አልተቻለም።",
     dangerZone: "አደገኛ ክልል",
     logoutDesc: "በዚህ መሳሪያ ላይ ካለዎት መለያ ይውጡ።",
     backToProfile: "← ወደ መገለጫ ተመለስ",
+
+  "supportTitle": "የድጋፍ አገልግሎት",
+  "supportDescription": "ስለ ትዕዛዝዎ፣ ክፍያዎ ወይም አቅርቦት እገዛ ይፈልጋሉ? ያግኙን።",
+  "supportChoose": "እንዴት ሊያገኙን ይፈልጋሉ?",
+  "supportTelegram": "የቴሌግራም ድጋፍ",
+  "supportTelegramDesc": "በቀጥታ መልዕክት ይላኩልን",
+  "supportCall": "የድጋፍ ስልክ",
+  "supportHappy": "እርዳታ ለመስጠት ዝግጁ ነን!",
+  "supportHelpText": "ስለ ምርት፣ ክፍያ ወይም አቅርቦት ጥያቄ ካለዎት ከላይ ካሉት አማራጮች አንዱን ይጠቀሙ።",
+  "supportSlogan": "የእርስዎ ገበያ፣ የእርስዎ ምርጫ።",
+  "supportOpen": "ድጋፍ ያግኙ",
+  "supportClose": "ዝጋ"
+
   }
 };
 
