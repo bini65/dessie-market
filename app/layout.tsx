@@ -5,6 +5,7 @@ import "./globals.css";
 import { CartProvider } from "./context/CartContext";
 import Header from "./components/Header"; // <-- Import the Header here
 import { LanguageProvider } from "./context/LanguageContext";
+import Footer from "./components/Footer";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -37,11 +38,14 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/icon-192x192.png" />
       </head>
       <body className={`${inter.className} transition-colors`}>
-        <ThemeProvider>
+                <ThemeProvider>
           <LanguageProvider>
             <CartProvider>
               <Header />
-              {children}
+              <div className="flex min-h-screen flex-col">
+                <main className="flex-1">{children}</main>
+                <Footer />
+              </div>
             </CartProvider>
           </LanguageProvider>
         </ThemeProvider>
