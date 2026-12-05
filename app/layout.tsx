@@ -37,10 +37,19 @@ export default function RootLayout({
         <meta name="theme-color" content="#064e3b" />
         <link rel="apple-touch-icon" href="/icon-192x192.png" />
       </head>
-      <body className={`${inter.className} transition-colors`}>
-                <ThemeProvider>
+            <body className={`${inter.className} transition-colors`}>
+        {/* Add this script to handle scroll restoration */}
+        <script dangerouslySetInnerHTML={{
+          __html: `
+            if ('scrollRestoration' in window.history) {
+              window.history.scrollRestoration = 'manual';
+            }
+          `
+        }} />
+        <ThemeProvider>
           <LanguageProvider>
             <CartProvider>
+              {/* ... rest of your code */}
               <Header />
               <div className="flex min-h-screen flex-col">
                 <main className="flex-1">{children}</main>
