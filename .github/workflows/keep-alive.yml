@@ -1,0 +1,16 @@
+name: Keep Supabase Awake
+
+on:
+  schedule:
+    - cron: '0 0 */2 * *' # Runs every 2 days at midnight
+  workflow_dispatch: # Allows you to run it manually
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Database
+        run: |
+          curl -X GET "https://zxpvziiubyblomesxwyf.supabase.co/rest/v1/products?select=id&limit=1" \
+          -H "apikey: sb_publishable__rvRmtJf0d3QF0OkoUhChw_5mHPmHlB" \
+          -H "Authorization: Bearer sb_publishable__rvRmtJf0d3QF0OkoUhChw_5mHPmHlB"
