@@ -43,6 +43,7 @@ export default function TrackPage() {
     if (isCode) {
       query = query.eq("track_code", searchQuery.trim().toUpperCase());
     } else {
+      // Trim the phone number to remove any accidental spaces
       query = query.eq("phone", searchQuery.trim());
     }
 
@@ -53,6 +54,8 @@ export default function TrackPage() {
 
   const getCurrentStageIndex = (status: string, isPickup: boolean) => {
     const list = isPickup ? pickupStages : stages;
+    // If the status is exactly matched, return its index. 
+    // Otherwise, default to 0 (Order Received).
     const index = list.findIndex((s) => s.key === status);
     return index === -1 ? 0 : index;
   };
@@ -107,7 +110,13 @@ export default function TrackPage() {
                 <div className="flex justify-between items-center">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider opacity-80">{t("orderStatus")}</p>
-                    <p className="text-xl font-black mt-1">{isRejected ? t("rejected") : stageList[currentStage]?.labelKey ? t(stageList[currentStage].labelKey as any) : t("inProcess")}</p>
+                    <p className="text-xl font-black mt-1">
+                      {isRejected 
+                        ? t("rejected") 
+                        : stageList[currentStage]?.labelKey 
+                          ? t(stageList[currentStage].labelKey as any) 
+                          : t("inProcess")}
+                    </p>
                   </div>
                   <div className="text-right">
                     <p className="text-xs font-bold uppercase tracking-wider opacity-80">Code</p>
@@ -126,15 +135,37 @@ export default function TrackPage() {
                     return (
                       <div key={stage.key} className="flex gap-4">
                         <div className="flex flex-col items-center">
-                          <div className={`flex h-10 w-10 items-center justify-center rounded-full text-lg ${isDone ? "bg-emerald-100 text-emerald-700" : isCurrent ? "bg-amber-100 text-amber-700 ring-4 ring-amber-50" : "bg-gray-100 text-gray-400 dark:bg-gray-800"}`}>
+                          <div 
+                            className={`flex h-10 w-10 items-center justify-center rounded-full text-lg transition-all duration-500 ${
+                              isDone 
+                                ? "bg-emerald-500 text-white shadow-md" 
+                                : isCurrent 
+                                  ? "bg-amber-400 text-amber-950 ring-4 ring-amber-100 shadow-lg scale-110" 
+                                  : "bg-gray-100 text-gray-400 dark:bg-gray-800"
+                            }`}
+                          >
                             {isDone ? "✓" : stage.icon}
                           </div>
                           {index < stageList.length - 1 && (
-                            <div className={`w-1 h-12 mt-1 ${isDone ? "bg-emerald-200" : "bg-gray-100 dark:bg-gray-800"}`} />
+                            <div 
+                              className={`w-1 h-12 mt-1 transition-colors duration-500 ${
+                                isDone ? "bg-emerald-500" : "bg-gray-100 dark:bg-gray-800"
+                              }`} 
+                            />
                           )}
                         </div>
                         <div className="pt-2">
-                          <p className={`font-bold ${isCurrent ? "text-gray-900 dark:text-white" : "text-gray-500"}`}>{t(stage.labelKey as any)}</p>
+                          <p 
+                            className={`font-bold transition-colors duration-500 ${
+                              isCurrent 
+                                ? "text-gray-900 dark:text-white text-lg" 
+                                : isDone 
+                                  ? "text-emerald-700 dark:text-emerald-400" 
+                                  : "text-gray-400"
+                            }`}
+                          >
+                            {t(stage.labelKey as any)}
+                          </p>
                         </div>
                       </div>
                     );
