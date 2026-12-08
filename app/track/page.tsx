@@ -1,10 +1,25 @@
 "use client";
 
-import { useLanguage } from "../context/LanguageContext";
 import { useState } from "react";
+import { useLanguage } from "../context/LanguageContext";
 import { supabase } from "../lib/supabase";
 import Link from "next/link";
-import ContactSupport from "../components/ContactSupport";
+
+const stages = [
+  { key: "payment_submitted", labelKey: "stage1", icon: "📝" },
+  { key: "payment_confirmed", labelKey: "stage2", icon: "💳" },
+  { key: "preparing", labelKey: "stage3", icon: "📦" },
+  { key: "out_for_delivery", labelKey: "stage4", icon: "🛵" },
+  { key: "delivered", labelKey: "stage5", icon: "✅" },
+];
+
+const pickupStages = [
+  { key: "payment_submitted", labelKey: "stage1", icon: "📝" },
+  { key: "payment_confirmed", labelKey: "stage2", icon: "💳" },
+  { key: "preparing", labelKey: "stage3", icon: "📦" },
+  { key: "ready_for_pickup", labelKey: "stage4Pickup", icon: "🏪" },
+  { key: "picked_up", labelKey: "stage5Pickup", icon: "✅" },
+];
 
 export default function TrackPage() {
   const { t } = useLanguage();
@@ -12,152 +27,147 @@ export default function TrackPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
-  const [error, setError] = useState("");
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
-    
+
     setLoading(true);
-    setError("");
-    setOrders([]);
     setSearched(true);
 
+    // We search by track code OR phone number (keeping your request)
     const isCode = searchQuery.toUpperCase().startsWith("DS-");
-    
+
     let query = supabase.from("orders").select("*, order_items(*)");
-    
+
     if (isCode) {
       query = query.eq("track_code", searchQuery.trim().toUpperCase());
     } else {
       query = query.eq("phone", searchQuery.trim());
     }
 
-    const { data, error } = await query.order("created_at", { ascending: false });
-
-    if (error || !data || data.length === 0) {
-      setError(t("noOrdersFound"));
-    } else {
-      setOrders(data);
-    }
+    const { data } = await query.order("created_at", { ascending: false });
+    if (data) setOrders(data);
     setLoading(false);
   };
 
+  const getCurrentStageIndex = (status: string, isPickup: boolean) => {
+    const list = isPickup ? pickupStages : stages;
+    const index = list.findIndex((s) => s.key === status);
+    return index === -1 ? 0 : index;
+  };
+
   return (
-   <main className="min-h-screen bg-[#f7f9f7] dark:bg-transparent pb-32 transition-colors">
-      
+    <main className="min-h-screen bg-[#faf8f4] pb-32 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
       {/* HEADER */}
-      <section className="bg-[#064e3b] px-4 pb-12 pt-10 text-white rounded-b-[3rem] shadow-lg">
+      <section className="bg-[#064e3b] px-4 pb-12 pt-10 text-white rounded-b-[2rem]">
         <div className="mx-auto max-w-2xl text-center">
-          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-white/10 text-4xl shadow-xl backdrop-blur-md">
-            🔍
-          </div>
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{t("trackOrderTitle")}</h1>
-          <p className="mt-3 text-sm text-emerald-100">
-           {t("trackOrderSubtitle")}
-          </p>
+          <h1 className="text-3xl font-black tracking-tight">{t("trackOrderTitle")}</h1>
+          <p className="mt-3 text-sm text-emerald-100">{t("trackOrderSubtitle")}</p>
         </div>
       </section>
 
-      <div className="mx-auto max-w-2xl px-4 -mt-8 relative z-10">
-        
+      <div className="mx-auto max-w-2xl px-4 -mt-8">
         {/* SEARCH BOX */}
-        <div className="rounded-3xl bg-white p-4 shadow-xl border border-gray-100">
-          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
-            <input 
-              type="text" 
-              placeholder={t("searchPlaceholderTrack")} 
-              className="flex-1 rounded-xl border border-gray-200 bg-gray-50 px-5 py-4 text-sm font-medium outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+        <div className="rounded-3xl bg-white dark:bg-gray-900 p-4 shadow-xl border border-gray-100 dark:border-gray-800">
+          <form onSubmit={handleSearch} className="flex gap-2">
+            <input
+              type="text"
+              placeholder="DS-123456 or 0912345678"
+              className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3 text-sm outline-none focus:border-emerald-500"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <button 
-              disabled={loading} 
-              type="submit" 
-              className="rounded-xl bg-emerald-700 px-8 py-4 font-bold text-white shadow-md transition hover:bg-emerald-800 disabled:bg-gray-400"
+            <button
+              disabled={loading}
+              type="submit"
+              className="rounded-xl bg-emerald-700 px-6 py-3 font-bold text-white hover:bg-emerald-800"
             >
-              {loading ? t("searching") : t("trackBtn")}
+              {loading ? "..." : t("trackBtn")}
             </button>
           </form>
         </div>
 
-        {/* ERROR MESSAGE */}
-        {error && (
-          <div className="mt-6 rounded-2xl bg-red-50 p-5 text-center text-red-600 border border-red-100 font-semibold">
-            {error}
-          </div>
+        {/* RESULTS */}
+        {searched && !loading && orders.length === 0 && (
+          <div className="mt-8 text-center text-gray-500">{t("noOrdersFound")}</div>
         )}
 
-        {/* ORDER RESULTS */}
-        {orders.length > 0 && (
-          <div className="mt-8 space-y-6">
-            <h2 className="text-xl font-black text-gray-900 px-2">{t("yourResults")}</h2>
-            
-            {orders.map((order) => (
-              <div key={order.id} className="overflow-hidden rounded-3xl bg-white shadow-sm border border-gray-100">
-                
-                {/* STATUS HEADER */}
-                <div className={`p-5 text-white flex justify-between items-center ${
-                  order.status === 'approved' ? 'bg-emerald-600' : 
-                  order.status === 'rejected' ? 'bg-red-600' : 
-                  'bg-amber-500'
-                }`}>
+        {orders.map((order) => {
+          const isPickup = order.delivery_type === "pickup";
+          const stageList = isPickup ? pickupStages : stages;
+          const currentStage = getCurrentStageIndex(order.status, isPickup);
+          const isRejected = order.status === "rejected";
+
+          return (
+            <div key={order.id} className="mt-8 rounded-3xl bg-white dark:bg-gray-900 shadow-lg overflow-hidden border border-gray-100 dark:border-gray-800">
+              
+              {/* STATUS HEADER */}
+              <div className={`p-6 text-white ${isRejected ? "bg-red-600" : "bg-emerald-700"}`}>
+                <div className="flex justify-between items-center">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider opacity-80">{t("orderStatus")}</p>
-                    <p className="text-xl font-black">
-                      {order.status === 'approved' ? t("completed") : 
-                       order.status === 'rejected' ? t("rejected") : t("inProcess")}
-                    </p>
+                    <p className="text-xl font-black mt-1">{isRejected ? t("rejected") : stageList[currentStage]?.labelKey ? t(stageList[currentStage].labelKey as any) : t("inProcess")}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-bold uppercase tracking-wider opacity-80">{t("trackingCode")}</p>
+                    <p className="text-xs font-bold uppercase tracking-wider opacity-80">Code</p>
                     <p className="font-mono text-lg font-bold">{order.track_code}</p>
                   </div>
                 </div>
-
-                {/* ORDER DETAILS */}
-                <div className="p-6">
-                  <div className="flex justify-between border-b border-gray-100 pb-4 mb-4">
-                    <div>
-                      <p className="text-xs text-gray-400 font-bold">{t("customerLabel")}</p>
-                      <p className="font-semibold text-gray-800">{order.customer_name}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs text-gray-400 font-bold">{t("dateLabel")}</p>
-                      <p className="font-semibold text-gray-800">{new Date(order.created_at).toLocaleDateString()}</p>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-gray-400 font-bold mb-3">{t("itemsOrdered")}</p>
-                  <ul className="space-y-3">
-                    {order.order_items.map((item: any) => (
-                      <li key={item.id} className="flex justify-between items-center bg-gray-50 p-3 rounded-xl">
-                        <span className="font-semibold text-gray-700">{item.product_name} <span className="text-gray-400 text-sm">x{item.qty}</span></span>
-                        <span className="font-bold text-gray-900">{item.price} {t("etb")}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-5 border-t border-gray-100 pt-4 flex justify-between items-center">
-                    <span className="font-black text-gray-900">Total</span>
-                    <span className="font-black text-emerald-800 text-xl">{order.total} {t("etb")}</span>
-                  </div>
-                </div>
               </div>
-            ))}
-          </div>
-        )}
 
-        {!searched && !loading && (
-          <div className="mt-12 text-center text-gray-400">
-            <p className="text-4xl mb-3">📦</p>
-            <p className="font-semibold">{t("trackingResultsDesc")}</p>
-          </div>
-        )}
+              {/* TIMELINE */}
+              {!isRejected && (
+                <div className="p-6 sm:p-8 space-y-6">
+                  {stageList.map((stage, index) => {
+                    const isDone = index < currentStage;
+                    const isCurrent = index === currentStage;
 
+                    return (
+                      <div key={stage.key} className="flex gap-4">
+                        <div className="flex flex-col items-center">
+                          <div className={`flex h-10 w-10 items-center justify-center rounded-full text-lg ${isDone ? "bg-emerald-100 text-emerald-700" : isCurrent ? "bg-amber-100 text-amber-700 ring-4 ring-amber-50" : "bg-gray-100 text-gray-400 dark:bg-gray-800"}`}>
+                            {isDone ? "✓" : stage.icon}
+                          </div>
+                          {index < stageList.length - 1 && (
+                            <div className={`w-1 h-12 mt-1 ${isDone ? "bg-emerald-200" : "bg-gray-100 dark:bg-gray-800"}`} />
+                          )}
+                        </div>
+                        <div className="pt-2">
+                          <p className={`font-bold ${isCurrent ? "text-gray-900 dark:text-white" : "text-gray-500"}`}>{t(stage.labelKey as any)}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* BALANCE DUE */}
+              {order.balance_due > 0 && !isRejected && (
+                <div className="bg-amber-50 dark:bg-amber-950/20 border-t border-amber-100 dark:border-amber-900/50 p-5">
+                  <p className="text-sm font-bold text-amber-900 dark:text-amber-500">{t("balanceDueLabel")}</p>
+                  <p className="text-2xl font-black text-amber-700 mt-1">{Number(order.balance_due).toLocaleString()} ETB</p>
+                  <p className="text-xs text-amber-700/70 mt-1">{t("balanceDueDesc")}</p>
+                </div>
+              )}
+
+              {/* ITEMS */}
+              <div className="p-6 border-t border-gray-100 dark:border-gray-800">
+                <p className="text-xs font-bold text-gray-400 uppercase mb-3">{t("itemsOrdered")}</p>
+                <ul className="space-y-2">
+                  {order.order_items.map((item: any) => (
+                    <li key={item.id} className="flex justify-between text-sm">
+                      <span className="text-gray-700 dark:text-gray-300">{item.product_name} (x{item.qty})</span>
+                      <span className="font-bold">{Number(item.price).toLocaleString()} ETB</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+            </div>
+          );
+        })}
       </div>
-
-      <ContactSupport />
     </main>
   );
 }

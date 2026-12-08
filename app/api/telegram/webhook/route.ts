@@ -87,6 +87,11 @@ export async function POST(request: Request) {
         newText = originalText + "\n\n✅ *PICKED UP SUCCESSFULLY*";
         newButtons = [{ text: "🎉 Order Complete", callback_data: "done" }];
       }
+            else if (action === "done") {
+        // Do nothing, just update the text
+        await updateTelegramMessage(chatId, messageId, originalText, []);
+        return NextResponse.json({ success: true });
+      }
 
       if (newStatus) {
         // 1. Update the order status
