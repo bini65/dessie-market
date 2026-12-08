@@ -31,16 +31,12 @@ export async function POST(request: Request) {
       const chatId = body.callback_query.message.chat.id;
       const messageId = body.callback_query.message.message_id;
       const originalText = body.callback_query.message.text;
-
-            const parts = data.split("_");
-      let action = parts[0];
-      let trackCode = parts[1];
-
-      // Handle multi-word actions like "out_delivery"
-      if (parts.length > 2) {
-        action = parts[0] + "_" + parts[1];
-        trackCode = parts[2];
-      }
+      
+      // We use the last underscore to separate the action from the track code.
+      // Example: "out_delivery_DS-123" becomes action="out_delivery", trackCode="DS-123"
+      const lastUnderscore = data.lastIndexOf("_");
+      const action = data.substring(0, lastUnderscore);
+      const trackCode = data.substring(lastUnderscore + 1);
 
       let newStatus = "";
       let newText = "";
@@ -75,12 +71,12 @@ export async function POST(request: Request) {
           callback_data: isPickup ? `ready_pickup_${trackCode}` : `out_delivery_${trackCode}` 
         }];
       } 
-      else if (action === "out") {
+      else if (action === "out_delivery") {
         newStatus = "out_for_delivery";
         newText = originalText + "\n\n✅ *PAYMENT CONFIRMED*\n📦 *PREPARED*\n🛵 *OUT FOR DELIVERY*";
         newButtons = [{ text: "✅ Mark Delivered", callback_data: `delivered_${trackCode}` }];
       } 
-      else if (action === "ready") {
+      else if (action === "ready_pickup") {
         newStatus = "ready_for_pickup";
         newText = originalText + "\n\n✅ *PAYMENT CONFIRMED*\n📦 *PREPARED*\n🏪 *READY FOR PICKUP*";
         newButtons = [{ text: "✅ Mark Picked Up", callback_data: `picked_up_${trackCode}` }];

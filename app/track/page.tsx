@@ -52,7 +52,7 @@ export default function TrackPage() {
     setLoading(false);
   };
 
-    const getCurrentStageIndex = (status: string, isPickup: boolean) => {
+      const getCurrentStageIndex = (status: string, isPickup: boolean) => {
     const list = isPickup ? pickupStages : stages;
     
     // If the order is delivered or picked up, mark all stages as done
@@ -133,8 +133,10 @@ export default function TrackPage() {
               {/* TIMELINE */}
               {!isRejected && (
                 <div className="p-6 sm:p-8 space-y-6">
-                  {stageList.map((stage, index) => {
+                                   {stageList.map((stage, index) => {
+                    // If the current index is higher than this stage, it's done
                     const isDone = index < currentStage;
+                    // If this is the exact current stage, highlight it
                     const isCurrent = index === currentStage;
 
                     return (
