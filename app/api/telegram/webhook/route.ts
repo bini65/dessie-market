@@ -6,67 +6,101 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
+const BOT_TOKEN = "9126690710:AAHPjZEg5gk7bX-TxQd8ltiJsSTVldmcrjo"; // <-- MAKE SURE YOUR FULL TOKEN IS HERE
+
+async function updateTelegramMessage(chatId: number, messageId: number, text: string, buttons: any[]) {
+  await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/editMessageText`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: chatId,
+      message_id: messageId,
+      text: text,
+      parse_mode: "Markdown",
+      reply_markup: { inline_keyboard: [buttons] },
+    }),
+  });
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
 
     if (body.callback_query) {
-      const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "9126690710:AAHPjZEg5gk7bX-TxQd8ltiJsSTVldmcrjo";
-
-      const callbackId = body.callback_query.id;
-      const data: string = body.callback_query.data || ""; // e.g. "approve_DS-123456"
+      const data = body.callback_query.data; 
       const chatId = body.callback_query.message.chat.id;
       const messageId = body.callback_query.message.message_id;
-
-      // Stop the loading spinner on the button
-      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerCallbackQuery`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ callback_query_id: callbackId }),
-      });
+      const originalText = body.callback_query.message.text;
 
       const [action, trackCode] = data.split("_");
 
-      // Ignore the "done" button and anything unexpected
-      if ((action !== "approve" && action !== "reject") || !trackCode) {
-        return NextResponse.json({ success: true });
-      }
+      let newStatus = "";
+      let newText = "";
+      let newButtons: any[] = [];
 
-      const newStatus = action === "approve" ? "approved" : "rejected";
-
-      // 1. Update the database and read back how much is still owed
-      const { data: order, error } = await supabaseAdmin
+      // Find the order first to get delivery type and ID
+      const { data: order } = await supabaseAdmin
         .from("orders")
-        .update({ status: newStatus })
+        .select("id, delivery_type")
         .eq("track_code", trackCode)
-        .select("balance_due, delivery_type")
         .single();
 
-      if (error) throw error;
+      const isPickup = order?.delivery_type === "pickup";
+      const orderId = order?.id;
 
-      const balance = Number(order?.balance_due ?? 0);
-      const where = order?.delivery_type === "pickup" ? "pickup" : "delivery";
+      // --- HANDLE THE BUTTON CLICKS ---
+      if (action === "reject") {
+        newStatus = "rejected";
+        newText = originalText + "\n\n❌ *REJECTED*";
+        newButtons = [{ text: "❌ Rejected", callback_data: "done" }];
+      } 
+      else if (action === "approve") {
+        newStatus = "payment_confirmed";
+        newText = originalText + "\n\n✅ *PAYMENT CONFIRMED*";
+        newButtons = [{ text: "📦 Start Preparing", callback_data: `preparing_${trackCode}` }];
+      } 
+      else if (action === "preparing") {
+        newStatus = "preparing";
+        newText = originalText + "\n\n✅ *PAYMENT CONFIRMED*\n📦 *PREPARING ORDER*";
+        newButtons = [{ 
+          text: isPickup ? "🏪 Ready for Pickup" : "🛵 Out for Delivery", 
+          callback_data: isPickup ? `ready_pickup_${trackCode}` : `out_delivery_${trackCode}` 
+        }];
+      } 
+      else if (action === "out") {
+        newStatus = "out_for_delivery";
+        newText = originalText + "\n\n✅ *PAYMENT CONFIRMED*\n📦 *PREPARED*\n🛵 *OUT FOR DELIVERY*";
+        newButtons = [{ text: "✅ Mark Delivered", callback_data: `delivered_${trackCode}` }];
+      } 
+      else if (action === "ready") {
+        newStatus = "ready_for_pickup";
+        newText = originalText + "\n\n✅ *PAYMENT CONFIRMED*\n📦 *PREPARED*\n🏪 *READY FOR PICKUP*";
+        newButtons = [{ text: "✅ Mark Picked Up", callback_data: `picked_up_${trackCode}` }];
+      } 
+      else if (action === "delivered") {
+        newStatus = "delivered";
+        newText = originalText + "\n\n✅ *DELIVERED SUCCESSFULLY*";
+        newButtons = [{ text: "🎉 Order Complete", callback_data: "done" }];
+      } 
+      else if (action === "picked") {
+        newStatus = "picked_up";
+        newText = originalText + "\n\n✅ *PICKED UP SUCCESSFULLY*";
+        newButtons = [{ text: "🎉 Order Complete", callback_data: "done" }];
+      }
 
-      const statusText =
-        action === "approve"
-          ? balance > 0
-            ? `✅ APPROVED - collect ${balance.toLocaleString("en-US")} ETB on ${where}`
-            : "✅ APPROVED - fully paid, ready"
-          : "❌ REJECTED - Payment issue";
+      if (newStatus) {
+        // 1. Update the order status
+        await supabaseAdmin.from("orders").update({ status: newStatus }).eq("track_code", trackCode);
+        
+        // 2. Save it to the history timeline
+        if (orderId) {
+          await supabaseAdmin.from("order_status_history").insert({ order_id: orderId, status: newStatus });
+        }
 
-      // 2. Change the Telegram buttons to show the new status
-      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/editMessageReplyMarkup`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: chatId,
-          message_id: messageId,
-          reply_markup: {
-            inline_keyboard: [[{ text: statusText, callback_data: "done" }]],
-          },
-        }),
-      });
-    }
+        // 3. Update the Telegram message with new buttons
+        await updateTelegramMessage(chatId, messageId, newText, newButtons);
+      }
+    } // <--- THIS WAS THE MISSING BRACE
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
