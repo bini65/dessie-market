@@ -54,8 +54,14 @@ export default function TrackPage() {
 
     const getCurrentStageIndex = (status: string, isPickup: boolean) => {
     const list = isPickup ? pickupStages : stages;
-    // We find the exact matching status. If not found, default to 0.
+    
+    // If the order is delivered or picked up, mark all stages as done
+    if (status === "delivered" || status === "picked_up") return list.length - 1;
+
+    // Find the exact index of the current status
     const index = list.findIndex((s) => s.key === status);
+    
+    // If we find it, return the index. If not, default to 0.
     return index === -1 ? 0 : index;
   };
 
@@ -102,7 +108,7 @@ export default function TrackPage() {
           const isRejected = order.status === "rejected";
 
           return (
-                        <div key={`${order.id}-${order.status}`} className="mt-8 rounded-3xl bg-white dark:bg-gray-900 shadow-lg overflow-hidden border border-gray-100 dark:border-gray-800">
+           <div key={`${order.id}-${order.status}`} className="mt-8 rounded-3xl bg-white dark:bg-gray-900 shadow-lg overflow-hidden border border-gray-100 dark:border-gray-800">
               
               {/* STATUS HEADER */}
               <div className={`p-6 text-white ${isRejected ? "bg-red-600" : "bg-emerald-700"}`}>
