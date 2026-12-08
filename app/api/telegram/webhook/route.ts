@@ -32,7 +32,15 @@ export async function POST(request: Request) {
       const messageId = body.callback_query.message.message_id;
       const originalText = body.callback_query.message.text;
 
-      const [action, trackCode] = data.split("_");
+            const parts = data.split("_");
+      let action = parts[0];
+      let trackCode = parts[1];
+
+      // Handle multi-word actions like "out_delivery"
+      if (parts.length > 2) {
+        action = parts[0] + "_" + parts[1];
+        trackCode = parts[2];
+      }
 
       let newStatus = "";
       let newText = "";
