@@ -8,6 +8,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { dictionary } from "../locales/dictionary";
 import { supabase } from "../lib/supabase";
 import ContactSupport from "../components/ContactSupport";
+import { getOrderPaymentSummary } from "../lib/orderPayment";
 
 type Translator = (key: keyof typeof dictionary.en) => string;
 type OrderItem = { id: string; product_name: string; qty: number; price: number };
@@ -18,6 +19,8 @@ type Order = {
   created_at: string;
   total: number;
   balance_due?: number | null;
+  amount_paid_now?: number | null;
+  payment_percent?: number | null;
   order_items?: OrderItem[] | null;
 };
 
@@ -143,6 +146,8 @@ export default function MyOrdersPage() {
             <div className="space-y-4 sm:space-y-5">
               {orders.map((order) => {
                 const items: OrderItem[] = Array.isArray(order.order_items) ? order.order_items : [];
+                const isComplete = order.status === "completed" || order.status === "delivered" || order.status === "picked_up";
+                const payment = getOrderPaymentSummary(order);
                 const trackHref = `/track?code=${encodeURIComponent(order.track_code || "")}`;
                 return (
                   <article key={order.id} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.04] transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900 sm:rounded-3xl">
@@ -178,14 +183,27 @@ export default function MyOrdersPage() {
                         <span className="text-base font-black text-emerald-800 dark:text-emerald-400 sm:text-lg">{Number(order.total).toLocaleString()} {t("etb")}</span>
                       </div>
 
-                      {Number(order.balance_due) > 0 && order.status !== "rejected" && (
+                      {isComplete ? (
+                        <div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-3 dark:border-emerald-900/50 dark:bg-emerald-950/20 sm:px-4">
+                          <p className="text-center text-xs font-bold text-emerald-800 dark:text-emerald-300">{t("orderCompleteThanks")}</p>
+                          <div className="mt-2 flex justify-between gap-3 border-t border-emerald-200 pt-2 text-[11px] dark:border-emerald-900 sm:text-xs">
+                            <span className="text-emerald-800/80 dark:text-emerald-300/80">{payment.isPaidInFull ? t("paidInFullLabel") : `${t("paidBeforeLabel")} (${payment.paidPercent}%)`}</span>
+                            <span className="shrink-0 font-bold text-emerald-900 dark:text-emerald-200">{(payment.isPaidInFull ? payment.total : payment.amountPaidNow).toLocaleString()} {t("etb")}</span>
+                          </div>
+                          {!payment.isPaidInFull && (
+                            <div className="flex justify-between gap-3 pt-2 text-[11px] sm:text-xs">
+                              <span className="text-emerald-800/80 dark:text-emerald-300/80">{t("paidAtFulfillmentLabel")} ({payment.remainingPercent}%)</span>
+                              <span className="shrink-0 font-bold text-emerald-900 dark:text-emerald-200">{payment.balanceDue.toLocaleString()} {t("etb")}</span>
+                            </div>
+                          )}
+                        </div>
+                      ) : Number(order.balance_due) > 0 && order.status !== "rejected" && (
                         <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50 px-3 py-3 dark:border-amber-900/50 dark:bg-amber-950/20 sm:px-4">
                           <span className="text-[11px] font-bold leading-4 text-amber-800 dark:text-amber-400 sm:text-xs">{t("balanceDueLabel")}</span>
                           <span className="shrink-0 text-sm font-black text-amber-800 dark:text-amber-300">{Number(order.balance_due).toLocaleString()} {t("etb")}</span>
                         </div>
                       )}
 
-                      {(order.status === "completed" || order.status === "delivered" || order.status === "picked_up") && <p className="mt-3 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-400">{t("orderCompleteThanks")}</p>}
                     </div>
                   </article>
                 );

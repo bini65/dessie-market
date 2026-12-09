@@ -296,6 +296,9 @@ errOrderFailed: "Unable to complete your order.",
     stage5Pickup: "Picked Up",
     balanceDueLabel: "Please prepare this amount:",
     balanceDueDesc: "Pay the remaining balance when you receive your order.",
+    paidBeforeLabel: "Paid before fulfillment",
+    paidAtFulfillmentLabel: "Remaining paid on delivery / pickup",
+    paidInFullLabel: "Paid in full",
 
     //Forgot-Password_Update-password
          forgotPasswordTitle: "Forgot Password?",
@@ -701,6 +704,9 @@ errOrderFailed: "ትዕዛዝዎን ማጠናቀቅ አልተቻለም።",
     stage5Pickup: "ተወስዷል",
     balanceDueLabel: "እባክዎ ይህንን መጠን ያዘጋጁ:",
     balanceDueDesc: "ቀሪውን ክፍያ ትዕዛዝዎን ሲቀበሉ ይክፈሉ።",
+    paidBeforeLabel: "ከማድረስ በፊት የተከፈለ",
+    paidAtFulfillmentLabel: "በማድረስ / በመውሰድ ጊዜ የተከፈለ ቀሪ ክፍያ",
+    paidInFullLabel: "ክፍያው ሙሉ በሙሉ ተከፍሏል",
 
     //Forgot-Password_Update-password
     forgotPasswordTitle: "የይለፍ ቃል ረሱ?",

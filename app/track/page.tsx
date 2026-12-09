@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useLanguage } from "../context/LanguageContext";
 import { dictionary } from "../locales/dictionary";
 import { supabase } from "../lib/supabase";
+import { getOrderPaymentSummary } from "../lib/orderPayment";
 
 type TrackStage = { key: string; labelKey: keyof typeof dictionary.en; icon: string };
 type TrackOrderItem = { id: string; product_name: string; qty: number; price: number };
@@ -13,6 +14,9 @@ type TrackOrder = {
   status: string;
   delivery_type: string;
   balance_due?: number | null;
+  amount_paid_now?: number | null;
+  payment_percent?: number | null;
+  total?: number | null;
   order_items?: TrackOrderItem[] | null;
 };
 
@@ -153,6 +157,7 @@ export default function TrackPage() {
             const isComplete = order.status === "delivered" || order.status === "picked_up" || order.status === "completed";
             const isRejected = order.status === "rejected";
             const items: TrackOrderItem[] = Array.isArray(order.order_items) ? order.order_items : [];
+            const payment = getOrderPaymentSummary(order);
 
             return (
               <article key={order.id} className="overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white shadow-lg shadow-slate-900/[0.04] dark:border-slate-800 dark:bg-slate-900">
@@ -201,12 +206,24 @@ export default function TrackPage() {
                       <div className="mt-7 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-center dark:border-emerald-900 dark:bg-emerald-950/30">
                         <p className="font-extrabold text-emerald-800 dark:text-emerald-300">🎉 {t("orderCompleteTitle")}</p>
                         <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-400">{t("orderCompleteThanks")}</p>
+                        <div className="mx-auto mt-4 max-w-md border-t border-emerald-200 pt-3 text-left text-sm dark:border-emerald-900">
+                          <div className="flex justify-between gap-3 py-1">
+                            <span className="text-emerald-800/80 dark:text-emerald-300/80">{payment.isPaidInFull ? t("paidInFullLabel") : `${t("paidBeforeLabel")} (${payment.paidPercent}%)`}</span>
+                            <span className="shrink-0 font-bold text-emerald-900 dark:text-emerald-200">{(payment.isPaidInFull ? payment.total : payment.amountPaidNow).toLocaleString()} ETB</span>
+                          </div>
+                          {!payment.isPaidInFull && (
+                            <div className="flex justify-between gap-3 py-1">
+                              <span className="text-emerald-800/80 dark:text-emerald-300/80">{t("paidAtFulfillmentLabel")} ({payment.remainingPercent}%)</span>
+                              <span className="shrink-0 font-bold text-emerald-900 dark:text-emerald-200">{payment.balanceDue.toLocaleString()} ETB</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
                 )}
 
-                {Number(order.balance_due) > 0 && !isRejected && (
+                {Number(order.balance_due) > 0 && !isRejected && !isComplete && (
                   <div className="border-t border-amber-100 bg-amber-50/80 px-6 py-5 dark:border-amber-900/50 dark:bg-amber-950/20 sm:px-8">
                     <p className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400">{t("balanceDueLabel")}</p>
                     <p className="mt-1 text-2xl font-black text-amber-800 dark:text-amber-300">{Number(order.balance_due).toLocaleString()} ETB</p>
