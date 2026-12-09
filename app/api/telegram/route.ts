@@ -11,7 +11,7 @@ const fmt = (n: unknown) => Number(n ?? 0).toLocaleString("en-US");
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = await request.json() as Record<string, unknown>;
     const {
       trackCode,
       customerName,
@@ -29,11 +29,13 @@ export async function POST(request: Request) {
       balanceDue,
     } = body;
 
-    const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "9126690710:AAHPjZEg5gk7bX-TxQd8ltiJsSTVldmcrjo";
+    const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
     const CHAT_ID = process.env.TELEGRAM_CHAT_ID || "-1006010673561";
+    if (!BOT_TOKEN) throw new Error("TELEGRAM_BOT_TOKEN is not configured");
 
-    const itemsList = (items || [])
-      .map((item: any) => `- ${esc(item.name)} (x${esc(item.qty)})`)
+    const orderItems = Array.isArray(items) ? items as Array<Record<string, unknown>> : [];
+    const itemsList = orderItems
+      .map((item) => `- ${esc(item.name)} (x${esc(item.qty)})`)
       .join("\n");
 
     const percent = Number(paymentPercent ?? 100);
@@ -103,8 +105,11 @@ ${itemsList}
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Telegram Error:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: error instanceof Error ? error.message : "Unknown error" },
+      { status: 500 },
+    );
   }
 }
