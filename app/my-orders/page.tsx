@@ -22,14 +22,12 @@ type Order = {
 };
 
 function statusLabel(status: string, t: Translator) {
+  if (status === "delivered" || status === "picked_up" || status === "completed") return t("orderCompleteTitle");
   if (status === "payment_submitted") return t("stage1");
   if (status === "payment_confirmed") return t("stage2");
   if (status === "preparing") return t("stage3");
   if (status === "out_for_delivery") return t("stage4");
   if (status === "ready_for_pickup") return t("stage4Pickup");
-  if (status === "delivered") return t("stage5");
-  if (status === "picked_up") return t("stage5Pickup");
-  if (status === "completed") return t("orderCompleteTitle");
   if (status === "rejected") return t("rejected");
   return t("inProcess");
 }
@@ -187,7 +185,7 @@ export default function MyOrdersPage() {
                         </div>
                       )}
 
-                      {order.status === "completed" && <p className="mt-3 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-400">{t("orderCompleteThanks")}</p>}
+                      {(order.status === "completed" || order.status === "delivered" || order.status === "picked_up") && <p className="mt-3 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-400">{t("orderCompleteThanks")}</p>}
                     </div>
                   </article>
                 );

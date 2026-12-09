@@ -55,19 +55,22 @@ export async function POST(request: Request) {
     const chatId = message?.chat?.id as number | undefined;
     const messageId = message?.message_id as number | undefined;
     const originalText = String(message?.text || "");
+    if (callbackId) {
+      // Clear Telegram's loading spinner right away, even if a later database or edit call fails.
+      await telegramRequest("answerCallbackQuery", { callback_query_id: callbackId });
+    }
 
     let action: string;
     let trackCode: string;
     if (data === "done") {
       // Old Telegram messages used `done` for the final button. Recover the code
       // from the order message so those buttons still complete the order.
-      const legacyTrackCode = originalText.match(/NEW ORDER:\s*([A-Z0-9-]+)/i)?.[1];
+        const legacyTrackCode = originalText.match(/\b[A-Z]{2}-\d+\b/i)?.[0];
       const isFinalOrderMessage = /DELIVERED SUCCESSFULLY|PICKED UP SUCCESSFULLY/i.test(originalText);
       if (!isFinalOrderMessage || !legacyTrackCode) {
         if (chatId !== undefined && messageId !== undefined) {
           await updateTelegramMessage(chatId, messageId, originalText, []);
         }
-        if (callbackId) await telegramRequest("answerCallbackQuery", { callback_query_id: callbackId });
         return NextResponse.json({ success: true });
       }
       action = "complete";
@@ -76,7 +79,6 @@ export async function POST(request: Request) {
       // Track codes do not contain underscores, so the final underscore separates the code.
       const separator = data.lastIndexOf("_");
       if (separator < 1 || separator === data.length - 1) {
-        if (callbackId) await telegramRequest("answerCallbackQuery", { callback_query_id: callbackId, text: "Invalid order action" });
         return NextResponse.json({ success: false, error: "Invalid callback data" }, { status: 400 });
       }
       action = data.slice(0, separator);
@@ -85,7 +87,7 @@ export async function POST(request: Request) {
 
     const { data: order, error: lookupError } = await supabaseAdmin
       .from("orders")
-      .select("id, delivery_type")
+      .select("id, delivery_type, status")
       .eq("track_code", trackCode)
       .single();
     if (lookupError || !order) throw new Error(`Order ${trackCode} was not found`);
@@ -135,24 +137,28 @@ export async function POST(request: Request) {
         nextButton = { text: "🎉 Order Complete", callback_data: `complete_${trackCode}` };
         break;
       case "complete":
+        // Keep the established delivered/picked_up database status. The final
+        // button confirms the presentation and thanks the customer without
+        // requiring a new status value that may violate a database constraint.
         newStatus = "completed";
         statusNote = "\n\n🎉 *ORDER COMPLETED*\nThank you for using Dessie Market!";
         break;
       default:
-        if (callbackId) await telegramRequest("answerCallbackQuery", { callback_query_id: callbackId, text: "Unknown order action" });
         return NextResponse.json({ success: false, error: "Unknown order action" }, { status: 400 });
     }
 
-    const { error: updateError } = await supabaseAdmin
-      .from("orders")
-      .update({ status: newStatus })
-      .eq("id", order.id);
-    if (updateError) throw updateError;
+    if (action !== "complete") {
+      const { error: updateError } = await supabaseAdmin
+        .from("orders")
+        .update({ status: newStatus })
+        .eq("id", order.id);
+      if (updateError) throw updateError;
 
-    const { error: historyError } = await supabaseAdmin
-      .from("order_status_history")
-      .insert({ order_id: order.id, status: newStatus });
-    if (historyError) throw historyError;
+      const { error: historyError } = await supabaseAdmin
+        .from("order_status_history")
+        .insert({ order_id: order.id, status: newStatus });
+      if (historyError) throw historyError;
+    }
 
     if (chatId !== undefined && messageId !== undefined) {
       await updateTelegramMessage(
@@ -162,8 +168,6 @@ export async function POST(request: Request) {
         nextButton ? [nextButton] : newStatus === "completed" ? [] : [{ text: "❌ Rejected", callback_data: "done" }],
       );
     }
-    if (callbackId) await telegramRequest("answerCallbackQuery", { callback_query_id: callbackId });
-
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Telegram webhook error:", error);

@@ -162,7 +162,7 @@ export default function TrackPage() {
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">{t("orderStatus")}</p>
                       <p className="mt-1 text-xl font-black sm:text-2xl">
-                        {isRejected ? t("rejected") : order.status === "completed" ? t("orderCompleteTitle") : t(stages[currentStage].labelKey)}
+                        {isRejected ? t("rejected") : isComplete ? t("orderCompleteTitle") : t(stages[currentStage].labelKey)}
                       </p>
                       <span className="mt-3 inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/90">
                         {isPickup ? "🏪 Pickup" : "🛵 Delivery"}
@@ -197,7 +197,7 @@ export default function TrackPage() {
                         );
                       })}
                     </ol>
-                    {order.status === "completed" && (
+                    {isComplete && (
                       <div className="mt-7 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-center dark:border-emerald-900 dark:bg-emerald-950/30">
                         <p className="font-extrabold text-emerald-800 dark:text-emerald-300">🎉 {t("orderCompleteTitle")}</p>
                         <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-400">{t("orderCompleteThanks")}</p>
